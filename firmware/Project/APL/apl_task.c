@@ -1,5 +1,154 @@
 #include "includes.h"
 
+#ifdef osCMSIS_KERNEL
+osThreadId pTaskHandle_MainHandle;
+osThreadId pTaskHandle_SysDataHandle;
+osThreadId pTaskHandle_DiscreteIO;
+osThreadId pTaskHandle_DisplayHandle;
+osThreadId pTaskHandle_ComMessage;
+osTimerId  pTimerHandle_KeyScan;
+osTimerId  pTimerHandle_SysTimer;
+osTimerId  pTimerHandle_MenuHandle;
+
+void TaskMainHandle(void const * argument)
+{
+  for(;;)
+  {
+    if(tim2_is_up == 1)
+    {
+      api_tim_handle();
+      tim2_is_up = 0;
+    }
+
+    if(!STM_MatrixShift && led_matrix_shift_enable)
+    {
+      if(sys_data.font_size == 12)
+      {
+        apl_font_rolling( 0, sys_data.font_text[0], 12, &roll[0]);
+        apl_font_rolling(13, sys_data.font_text[1], 12, &roll[1]);
+        apl_font_rolling(26, sys_data.font_text[2], 12, &roll[2]);
+        apl_font_rolling(39, sys_data.font_text[3], 12, &roll[3]);
+        apl_font_rolling(52, sys_data.font_text[4], 12, &roll[4]);
+      }
+      else if(sys_data.font_size == 16)
+      {
+        apl_font_rolling( 0, sys_data.font_text[0], 16, &roll[0]);
+        apl_font_rolling(16, sys_data.font_text[1], 16, &roll[1]);
+        apl_font_rolling(32, sys_data.font_text[2], 16, &roll[2]);
+        apl_font_rolling(48, sys_data.font_text[3], 16, &roll[3]);
+      }
+      else if(sys_data.font_size == 24)
+      {
+        apl_font_rolling( 5, sys_data.font_text[0], 24, &roll[0]);
+        apl_font_rolling(35, sys_data.font_text[1], 24, &roll[1]);
+      }
+      else
+      {
+        apl_font_rolling( 0, sys_data.font_text[0], 16, &roll[0]);
+        apl_font_rolling(16, sys_data.font_text[1], 16, &roll[1]);
+        apl_font_rolling(32, sys_data.font_text[2], 16, &roll[2]);
+        apl_font_rolling(48, sys_data.font_text[3], 16, &roll[3]);
+      }
+      STM_MatrixShift = sys_data.shift_period/5;
+    }
+    
+    if(!STM_MatrixBlink && hub75_blink)
+    {
+      if(hub75_color++ == HUB75_Color_White)
+        hub75_color = HUB75_Color_Red;
+      STM_MatrixBlink = 1;      /* executed every 1000ms */
+    }
+
+    if(!STM_FontHandle)
+    {
+      if(font_mode == 0)
+      {
+        apl_ulink_handle();
+      }
+      else if(font_mode == 1)
+      {
+        apl_ulink_handle();
+      }
+      else if(font_mode == 2)
+      {
+      }
+      STM_FontHandle = 2;       /* executed every 10ms */
+    }
+
+    osDelay(1);
+  }
+}
+
+void TaskSysDataHandle(void const * argument)
+{
+  for(;;)
+  {
+    if(apl_sys_data_changed())
+    {
+      apl_sys_data_write();
+    }
+
+    osDelay(2000);
+  }
+}
+
+void TaskDiscreteIO(void const * argument)
+{
+  for(;;)
+  {
+    LED1_TOGGLE();
+
+    osDelay(1000);
+  }
+}
+
+void TimerCallback(void const *argument)
+{
+    /* The type of callback parameter is TimerHandle_t, get timer ID via pvTimerGetTimerID() */
+    uint32_t timer_id = (uint32_t)(uintptr_t)pvTimerGetTimerID((TimerHandle_t)argument);
+    
+    switch (timer_id) 
+    {
+        case 1:     /* executed every 50ms */
+            bsp_key_scan();
+            break;
+        case 2:     /* executed every 5ms */
+            api_tim_tick();
+            break;
+        case 3:     /* executed every 100ms */
+            apl_menu_handle();
+            break;
+
+        default:
+            break;
+    }
+}
+
+void StartPreTask(void)
+{
+    osTimerDef(TimerKeyScan, TimerCallback);
+    pTimerHandle_KeyScan = osTimerCreate(osTimer(TimerKeyScan), osTimerPeriodic, (void*)1);
+    osTimerStart(pTimerHandle_KeyScan, 50);
+    
+    osTimerDef(TimerSystem, TimerCallback);
+    pTimerHandle_SysTimer = osTimerCreate(osTimer(TimerSystem), osTimerPeriodic, (void*)2);
+    osTimerStart(pTimerHandle_SysTimer, 5);
+    
+    osTimerDef(TimerMenuHandle, TimerCallback);
+    pTimerHandle_MenuHandle = osTimerCreate(osTimer(TimerMenuHandle), osTimerPeriodic, (void*)3);
+    osTimerStart(pTimerHandle_MenuHandle, 100);
+
+    osThreadDef(TaskMainHandle, TaskMainHandle, osPriorityNormal, 0, 128);
+    pTaskHandle_MainHandle = osThreadCreate(osThread(TaskMainHandle), NULL);
+    osThreadDef(TaskSysDataHandle, TaskSysDataHandle, osPriorityNormal, 0, 128);
+    pTaskHandle_SysDataHandle = osThreadCreate(osThread(TaskSysDataHandle), NULL);
+    osThreadDef(TaskDiscreteIO, TaskDiscreteIO, osPriorityNormal, 0, 128);
+    pTaskHandle_DiscreteIO = osThreadCreate(osThread(TaskDiscreteIO), NULL);
+
+    osThreadTerminate(defaultTaskHandle);
+}
+
+#else /* osCMSIS_KERNEL */
 void Task_Handle(void)
 {
   api_task_handle();
@@ -168,4 +317,5 @@ void Task_UartTx(void)
   api_uart_tx_start(&uart1, uart1.rx_buff, uart1.rx_count);
   api_uart_rx_start(&uart1);
 }
+#endif /* osCMSIS_KERNEL */
 

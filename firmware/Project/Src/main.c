@@ -49,7 +49,7 @@ SPI_HandleTypeDef hspi2;
 
 TIM_HandleTypeDef htim2;
 
-UART_HandleTypeDef huart1;
+UART_HandleTypeDef huart1, huart2, huart3;
 
 PCD_HandleTypeDef hpcd_USB_FS;
 
@@ -118,7 +118,9 @@ int main(void)
   apl_sys_data_read();
   apl_menu_init();
   api_tim_start();
+#ifndef osCMSIS_KERNEL
   Task_Start();
+#endif
   /* USER CODE END 2 */
 
   /* USER CODE BEGIN RTOS_MUTEX */
@@ -157,8 +159,10 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
+#ifndef osCMSIS_KERNEL
     Task_Handle();
     Task_MatrixDisplay();
+#endif
   }
   /* USER CODE END 3 */
 }
@@ -536,6 +540,7 @@ static void MX_GPIO_Init(void)
 void StartDefaultTask(void const * argument)
 {
   /* USER CODE BEGIN 5 */
+  StartPreTask();
   /* Infinite loop */
   for(;;)
   {
@@ -561,7 +566,9 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
     HAL_IncTick();
   }
   /* USER CODE BEGIN Callback 1 */
-
+  if (htim->Instance == TIM2) {
+    tim2_is_up = 1;
+  }
   /* USER CODE END Callback 1 */
 }
 

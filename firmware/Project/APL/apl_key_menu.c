@@ -83,7 +83,11 @@ void apl_menu_r_callback(void)
       menu_state = Menu_M;
       menu_item = 1;
       apl_menu_m_display((menu_item-1)/3);
+#ifndef osCMSIS_KERNEL
       api_task_delete(Task_MatrixShift);
+#else
+      led_matrix_shift_enable = pdFALSE;
+#endif
       break;
 
     case KEY4_SHORT:
@@ -163,7 +167,11 @@ void apl_menu_m_callback(void)
       menu_state = Menu_R;
       menu_item = 1;
       apl_menu_r_display((menu_item-1)/3);
+#ifndef osCMSIS_KERNEL
       api_task_create(Task_MatrixShift, sys_data.shift_period);
+#else
+      led_matrix_shift_enable = pdTRUE;
+#endif
       break;
 
     default:

@@ -1,5 +1,7 @@
 #include "includes.h"
 
+uint8_t  led_matrix_shift_enable = pdTRUE;
+
 void apl_led_matrix_write_pixel(uint16_t x, uint16_t y, uint8_t color)
 {
   uint32_t index = 0;

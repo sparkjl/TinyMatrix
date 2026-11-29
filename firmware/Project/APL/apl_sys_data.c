@@ -1,6 +1,28 @@
 #include "includes.h"
 
-System_DataTypeDef  sys_data, sys_data_pre;
+System_DataTypeDef  sys_data;
+
+static uint32_t sys_data_pre_crc = 0;
+
+static uint32_t apl_sys_data_calc_crc(void)
+{
+  const uint8_t *p_data = (const uint8_t *)&sys_data;
+  uint32_t       crc = 0xFFFFFFFFu;
+
+  for(uint32_t i=0; i<sizeof(sys_data); i++)
+  {
+    crc ^= p_data[i];
+    for(uint8_t bit=0; bit<8; bit++)
+    {
+      if(crc & 0x00000001u)
+        crc = (crc >> 1) ^ 0xEDB88320u;
+      else
+        crc >>= 1;
+    }
+  }
+
+  return ~crc;
+}
 
 void apl_sys_data_read(void)
 {
@@ -28,7 +50,7 @@ void apl_sys_data_read(void)
     bsp_w25qx_write_sector((uint8_t *)&sys_data, SYS_DATA_ADDR, sizeof(sys_data));
   }
 
-  memcpy(&sys_data_pre, &sys_data, sizeof(sys_data));
+  sys_data_pre_crc = apl_sys_data_calc_crc();
 
   hub75_color = sys_data.display_color;
   if(hub75_color == HUB75_Color_Black)
@@ -41,18 +63,11 @@ void apl_sys_data_write(void)
 {
   bsp_w25qx_write_sector((uint8_t *)&sys_data, SYS_DATA_ADDR, sizeof(sys_data));
 
-  memcpy(&sys_data_pre, &sys_data, sizeof(sys_data));
+  sys_data_pre_crc = apl_sys_data_calc_crc();
 }
 
 uint8_t apl_sys_data_changed(void)
 {
-  uint8_t reval = 0;
-
-  if(memcmp(&sys_data, &sys_data_pre, sizeof(sys_data)) == 0)
-    reval = 0;
-  else
-    reval = 1;
-
-  return reval;
+  return (apl_sys_data_calc_crc() != sys_data_pre_crc) ? 1 : 0;
 }
 

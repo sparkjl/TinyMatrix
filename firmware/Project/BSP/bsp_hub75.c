@@ -4,7 +4,9 @@ uint8_t hub75_buff[HUB75_PANEL_WIDTH/8 * HUB75_PANEL_HEIGHT];
 uint8_t hub75_color = HUB75_Color_Pink;
 uint8_t hub75_blink = 0;
 
+#if HUB75_COLOR_PANEL_ENABLE
 uint8_t hub75_panel_buff[HUB75_PANEL_WIDTH * HUB75_PANEL_HEIGHT / 2 * 3];
+#endif
 
 void send_clock(void)
 {
@@ -117,7 +119,7 @@ void bsp_hub75_init(void)
   send_config(0x0000, 2);                  // Write debug register (2 latches)
 #endif
 
-#if 1
+#if HUB75_COLOR_PANEL_ENABLE
   for(uint8_t i=0;i<32;i++)
   {
     for(uint8_t j=0;j<32;j++)
@@ -303,6 +305,7 @@ void bsp_hub75_write_byte(uint8_t p_buff[], uint8_t color)
 }
 #endif
 
+#if HUB75_COLOR_PANEL_ENABLE
 void bsp_hub75_write_pixel(uint8_t p_buff[])
 {
   static uint16_t plane = 0;
@@ -442,7 +445,9 @@ void bsp_hub75_write_pixel(uint8_t p_buff[])
 #endif
 
 }
+#endif /* HUB75_COLOR_PANEL_ENABLE */
 
+#if HUB75_COLOR_PANEL_ENABLE
 void bsp_hub75_write_panel(uint8_t R, uint8_t G, uint8_t B, uint16_t row, uint16_t column)
 {
   uint8_t *p_plane1 = NULL, *p_plane2 = NULL, *p_plane3 = NULL;
@@ -532,4 +537,5 @@ void bsp_hub75_write_panel(uint8_t R, uint8_t G, uint8_t B, uint16_t row, uint16
   }
 
 }
+#endif /* HUB75_COLOR_PANEL_ENABLE */
 

@@ -3,6 +3,7 @@
 
 #include <stdlib.h>
 #include <string.h>
+#include <stdio.h>
 
 #include "stm32f1xx_hal.h"
 //#include "stm32f2xx_hal.h"
@@ -10,6 +11,7 @@
 
 /* APL Layer -----------------------------------------------------------------*/
 #include "main.h"
+#include "cmsis_os.h"
 #include "apl_task.h"
 #include "apl_sys_data.h"
 #include "apl_uart_link.h"

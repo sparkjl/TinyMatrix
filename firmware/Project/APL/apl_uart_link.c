@@ -190,8 +190,25 @@ uint8_t apl_ulink_handle(void)
           case 0x13:
           case 0x14:
           case 0x15:
-            strcpy((char*)sys_data.font_text[ulink.func & 0x0f], (char*)ulink.data);
+          {
+            uint8_t  text_index = ulink.func & 0x0f;
+            uint16_t text_len = 0;
+            uint8_t *p_text;
+
+            if(text_index < (sizeof(sys_data.font_text) / sizeof(sys_data.font_text[0])))
+            {
+              p_text = sys_data.font_text[text_index];
+              /* eliminate Out-of-bounds write */
+              while((text_len < ulink.length) && (text_len < (sizeof(sys_data.font_text[0]) - 1u)) && (ulink.data[text_len] != '\0'))
+              {
+                text_len++;
+              }
+
+              memcpy(p_text, ulink.data, text_len);
+              p_text[text_len] = '\0';
+            }
             break;
+          }
 
           default:
             break;

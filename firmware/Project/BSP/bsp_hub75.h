@@ -51,16 +51,23 @@ typedef enum
 /* hub75 led driver type */
 #define HUB75_DRIVER_TYPE                     2      // 0: SM1612 1: MBI5153 2: ICN2053/ICN2153
 
+/* hub75 color panel display enable */
+#define HUB75_COLOR_PANEL_ENABLE                  0
+
 extern uint8_t hub75_buff[HUB75_PANEL_WIDTH/8 * HUB75_PANEL_HEIGHT];
 extern uint8_t hub75_color;
 extern uint8_t hub75_blink;
 
+#if HUB75_COLOR_PANEL_ENABLE
 extern uint8_t hub75_panel_buff[HUB75_PANEL_WIDTH * HUB75_PANEL_HEIGHT / 2 * 3];
+#endif
 
 void bsp_hub75_init(void);
 void bsp_hub75_write_byte(uint8_t p_buff[], uint8_t color);
+#if HUB75_COLOR_PANEL_ENABLE
 void bsp_hub75_write_pixel(uint8_t p_buff[]);
 void bsp_hub75_write_panel(uint8_t R, uint8_t G, uint8_t B, uint16_t row, uint16_t column);
+#endif
 
 
 #endif /* __BSP_HUB75_H_ */
