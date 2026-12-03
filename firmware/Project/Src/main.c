@@ -567,7 +567,14 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
   }
   /* USER CODE BEGIN Callback 1 */
   if (htim->Instance == TIM2) {
+#ifdef osCMSIS_KERNEL
+    if (pSemaphoreHandle_DisplayRefresh != NULL)
+    {
+      osSemaphoreRelease(pSemaphoreHandle_DisplayRefresh);
+    }
+#else
     tim2_is_up = 1;
+#endif
   }
   /* USER CODE END Callback 1 */
 }

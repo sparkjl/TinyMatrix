@@ -2,23 +2,52 @@
 
 #ifdef osCMSIS_KERNEL
 osThreadId pTaskHandle_MainHandle;
+osThreadId pTaskHandle_DisplayHandle;
 osThreadId pTaskHandle_SysDataHandle;
 osThreadId pTaskHandle_DiscreteIO;
-osThreadId pTaskHandle_DisplayHandle;
 osThreadId pTaskHandle_ComMessage;
 osTimerId  pTimerHandle_KeyScan;
 osTimerId  pTimerHandle_SysTimer;
 osTimerId  pTimerHandle_MenuHandle;
+osSemaphoreId pSemaphoreHandle_DisplayRefresh;      /* binary semaphore: released by TIM2 ISR to wake the led matrix display task */
 
 void TaskMainHandle(void const * argument)
 {
   for(;;)
   {
-    if(tim2_is_up == 1)
+    if(!STM_MatrixBlink && hub75_blink)
     {
-      api_tim_handle();
-      tim2_is_up = 0;
+      if(hub75_color++ == HUB75_Color_White)
+        hub75_color = HUB75_Color_Red;
+      STM_MatrixBlink = 1;      /* executed every 1000ms */
     }
+
+    if(!STM_FontHandle)
+    {
+      if(font_mode == 0)
+      {
+        apl_ulink_handle();
+      }
+      else if(font_mode == 1)
+      {
+        apl_ulink_handle();
+      }
+      else if(font_mode == 2)
+      {
+      }
+      STM_FontHandle = 2;       /* executed every 10ms */
+    }
+
+    osDelay(1);
+  }
+}
+
+void TaskDisplayHandle(void const * argument)
+{
+  for(;;)
+  {
+    osSemaphoreWait(pSemaphoreHandle_DisplayRefresh, osWaitForever);
+    api_tim_handle();
 
     if(!STM_MatrixShift && led_matrix_shift_enable)
     {
@@ -51,31 +80,6 @@ void TaskMainHandle(void const * argument)
       }
       STM_MatrixShift = sys_data.shift_period/5;
     }
-    
-    if(!STM_MatrixBlink && hub75_blink)
-    {
-      if(hub75_color++ == HUB75_Color_White)
-        hub75_color = HUB75_Color_Red;
-      STM_MatrixBlink = 1;      /* executed every 1000ms */
-    }
-
-    if(!STM_FontHandle)
-    {
-      if(font_mode == 0)
-      {
-        apl_ulink_handle();
-      }
-      else if(font_mode == 1)
-      {
-        apl_ulink_handle();
-      }
-      else if(font_mode == 2)
-      {
-      }
-      STM_FontHandle = 2;       /* executed every 10ms */
-    }
-
-    osDelay(1);
   }
 }
 
@@ -138,8 +142,17 @@ void StartPreTask(void)
     pTimerHandle_MenuHandle = osTimerCreate(osTimer(TimerMenuHandle), osTimerPeriodic, (void*)3);
     osTimerStart(pTimerHandle_MenuHandle, 100);
 
+    osSemaphoreDef(DisplayRefresh);
+    pSemaphoreHandle_DisplayRefresh = osSemaphoreCreate(osSemaphore(DisplayRefresh), 1);
+    if (pSemaphoreHandle_DisplayRefresh != NULL)
+    {
+      osSemaphoreWait(pSemaphoreHandle_DisplayRefresh, 0);
+    }
+
     osThreadDef(TaskMainHandle, TaskMainHandle, osPriorityNormal, 0, 128);
     pTaskHandle_MainHandle = osThreadCreate(osThread(TaskMainHandle), NULL);
+    osThreadDef(TaskDisplayHandle, TaskDisplayHandle, osPriorityNormal, 0, 128);
+    pTaskHandle_DisplayHandle = osThreadCreate(osThread(TaskDisplayHandle), NULL);
     osThreadDef(TaskSysDataHandle, TaskSysDataHandle, osPriorityNormal, 0, 128);
     pTaskHandle_SysDataHandle = osThreadCreate(osThread(TaskSysDataHandle), NULL);
     osThreadDef(TaskDiscreteIO, TaskDiscreteIO, osPriorityNormal, 0, 128);

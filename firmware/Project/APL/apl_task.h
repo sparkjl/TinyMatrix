@@ -7,11 +7,12 @@
 
 #ifdef osCMSIS_KERNEL
 extern osThreadId defaultTaskHandle;
+extern osSemaphoreId pSemaphoreHandle_DisplayRefresh;
 
 void TaskMainHandle(void const * argument);
+void TaskDisplayHandle(void const * argument);
 void TaskSysDataHandle(void const * argument);
 void TaskDiscreteIO(void const * argument);
-void TaskDisplayHandle(void const * argument);
 void TaskComMessage(void const * argument);
 
 void StartPreTask(void);
