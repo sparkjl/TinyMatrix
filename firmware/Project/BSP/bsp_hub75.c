@@ -299,16 +299,20 @@ void bsp_hub75_write_byte(uint8_t p_buff[], uint8_t color)
           data_b2 = 0x0000;
         }
 
+        /* Monochrome, no grayscale: data_* are either 0x0000 or 0xffff, so
+           every bit of the 16-bit shift carries the same level. Compute the
+           line masks once, then just write. */
+        uint32_t pa_set = 0U, pa_rst = 0U;
+        if (data_r1) pa_set |= HUB75_DR1_Pin; else pa_rst |= HUB75_DR1_Pin;
+        if (data_g1) pa_set |= HUB75_DG1_Pin; else pa_rst |= HUB75_DG1_Pin;
+        if (data_b1) pa_set |= HUB75_DB1_Pin; else pa_rst |= HUB75_DB1_Pin;
+        if (data_r2) pa_set |= HUB75_DR2_Pin; else pa_rst |= HUB75_DR2_Pin;
+        if (data_g2) pa_set |= HUB75_DG2_Pin; else pa_rst |= HUB75_DG2_Pin;
+        if (data_b2) pa_set |= HUB75_DB2_Pin; else pa_rst |= HUB75_DB2_Pin;
+
         /* horizontal 16 bits data */
         for(uint8_t bit=0; bit<16; bit++)
         {
-          uint32_t pa_set = 0U, pa_rst = 0U;
-          if (((data_r1 << bit) & 0x8000U) != 0U) pa_set |= HUB75_DR1_Pin; else pa_rst |= HUB75_DR1_Pin;
-          if (((data_g1 << bit) & 0x8000U) != 0U) pa_set |= HUB75_DG1_Pin; else pa_rst |= HUB75_DG1_Pin;
-          if (((data_b1 << bit) & 0x8000U) != 0U) pa_set |= HUB75_DB1_Pin; else pa_rst |= HUB75_DB1_Pin;
-          if (((data_r2 << bit) & 0x8000U) != 0U) pa_set |= HUB75_DR2_Pin; else pa_rst |= HUB75_DR2_Pin;
-          if (((data_g2 << bit) & 0x8000U) != 0U) pa_set |= HUB75_DG2_Pin; else pa_rst |= HUB75_DG2_Pin;
-          if (((data_b2 << bit) & 0x8000U) != 0U) pa_set |= HUB75_DB2_Pin; else pa_rst |= HUB75_DB2_Pin;
           GPIOA->BSRR = pa_set | (pa_rst << 16);
 
           if(sect == (HUB75_PANEL_WIDTH/16-1) && bit == 15)
