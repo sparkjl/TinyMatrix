@@ -8,38 +8,61 @@ uint8_t hub75_blink = 0;
 uint8_t hub75_panel_buff[HUB75_PANEL_WIDTH * HUB75_PANEL_HEIGHT / 2 * 3];
 #endif
 
+/* ---------------------------------------------------------------------------
+ * Fast GPIO access via direct BSRR writes (avoids HAL_GPIO_WritePin call overhead).
+ * GPIOA: DR1=PA0 DG1=PA1 DB1=PA2 DR2=PA3 DG2=PA4 DB2=PA5 A=PA6 B=PA7 C=PA8 D=PA9 E=PA10
+ * GPIOB: OE=PB0  CLK=PB1 LAT=PB10
+ * ------------------------------------------------------------------------- */
+#define HUB75_PA_SET(pin)       (GPIOA->BSRR = (uint32_t)(pin))
+#define HUB75_PA_RST(pin)       (GPIOA->BSRR = (uint32_t)(pin) << 16)
+#define HUB75_PB_SET(pin)       (GPIOB->BSRR = (uint32_t)(pin))
+#define HUB75_PB_RST(pin)       (GPIOB->BSRR = (uint32_t)(pin) << 16)
+
+/* Optional pulse padding for CLK/OE. Default 0: this panel works at full BSRR speed, 
+   and zero padding gives the highest frame rate (no visible flicker).
+   If a different panel ever needs wider pulses, raise HUB75_PAD_CYCLES:
+   each unit adds roughly 12-16ns per pulse at 72MHz, at the cost of frame rate. */
+#ifndef HUB75_PAD_CYCLES
+#define HUB75_PAD_CYCLES        0
+#endif
+#define HUB75_PB_DELAY()        { uint8_t _d = (uint8_t)(HUB75_PAD_CYCLES); while (_d--) { __NOP(); } }
+
 void send_clock(void)
 {
-  HUB75_CLK_H();
-  HUB75_CLK_L();
+  HUB75_PB_SET(HUB75_CLK_Pin);
+  HUB75_PB_DELAY();
+  HUB75_PB_RST(HUB75_CLK_Pin);
 }
 
 void send_latch(unsigned char clock)
 {
-  HUB75_LAT_H();
+  HUB75_PB_SET(HUB75_LAT_Pin);
   while(clock--)
   {
     send_clock();
   }
-  HUB75_LAT_L();
+  HUB75_PB_RST(HUB75_LAT_Pin);
 }
 
 void send_pwm_cycle(unsigned char cycle)
 {
   while(cycle--)
   {
-    HUB75_OE_H();
-    HUB75_OE_L();
+    HUB75_PB_SET(HUB75_OE_Pin);
+    HUB75_PB_DELAY();
+    HUB75_PB_RST(HUB75_OE_Pin);
   }
 }
 
 void send_scan_line(unsigned char line)
 {
-  (line & 0x0001) ? HUB75_A_H() : HUB75_A_L();
-  (line & 0x0002) ? HUB75_B_H() : HUB75_B_L();
-  (line & 0x0004) ? HUB75_C_H() : HUB75_C_L();
-  (line & 0x0008) ? HUB75_D_H() : HUB75_D_L();
-  (line & 0x0010) ? HUB75_E_H() : HUB75_E_L();
+  uint32_t set_mask = 0U, rst_mask = 0U;
+  if (line & 0x01U) set_mask |= HUB75_A_Pin; else rst_mask |= HUB75_A_Pin;
+  if (line & 0x02U) set_mask |= HUB75_B_Pin; else rst_mask |= HUB75_B_Pin;
+  if (line & 0x04U) set_mask |= HUB75_C_Pin; else rst_mask |= HUB75_C_Pin;
+  if (line & 0x08U) set_mask |= HUB75_D_Pin; else rst_mask |= HUB75_D_Pin;
+  if (line & 0x10U) set_mask |= HUB75_E_Pin; else rst_mask |= HUB75_E_Pin;
+  GPIOA->BSRR = set_mask | (rst_mask << 16);
 }
 
 void send_config(unsigned int data, unsigned char clock)
@@ -57,29 +80,21 @@ void send_config(unsigned int data, unsigned char clock)
 
       if(data & mask)
       {
-        HUB75_DR1_H();
-        HUB75_DG1_H();
-        HUB75_DB1_H();
-        HUB75_DR2_H();
-        HUB75_DG2_H();
-        HUB75_DB2_H();
+        GPIOA->BSRR = (uint32_t)(HUB75_DR1_Pin | HUB75_DG1_Pin | HUB75_DB1_Pin
+                               | HUB75_DR2_Pin | HUB75_DG2_Pin | HUB75_DB2_Pin);
       }
       else
       {
-        HUB75_DR1_L();
-        HUB75_DG1_L();
-        HUB75_DB1_L();
-        HUB75_DR2_L();
-        HUB75_DG2_L();
-        HUB75_DB2_L();
+        GPIOA->BSRR = (uint32_t)(HUB75_DR1_Pin | HUB75_DG1_Pin | HUB75_DB1_Pin
+                               | HUB75_DR2_Pin | HUB75_DG2_Pin | HUB75_DB2_Pin) << 16;
       }
 
       if(num == 0 && bit == clock)
-        HUB75_LAT_H();
+        HUB75_PB_SET(HUB75_LAT_Pin);
       send_clock();
     }
 
-    HUB75_LAT_L();
+    HUB75_PB_RST(HUB75_LAT_Pin);
   }
 }
 
@@ -287,18 +302,20 @@ void bsp_hub75_write_byte(uint8_t p_buff[], uint8_t color)
         /* horizontal 16 bits data */
         for(uint8_t bit=0; bit<16; bit++)
         {
-          ((data_r1 << bit) & 0x8000) ? HUB75_DR1_H() : HUB75_DR1_L();
-          ((data_g1 << bit) & 0x8000) ? HUB75_DG1_H() : HUB75_DG1_L();
-          ((data_b1 << bit) & 0x8000) ? HUB75_DB1_H() : HUB75_DB1_L();
-          ((data_r2 << bit) & 0x8000) ? HUB75_DR2_H() : HUB75_DR2_L();
-          ((data_g2 << bit) & 0x8000) ? HUB75_DG2_H() : HUB75_DG2_L();
-          ((data_b2 << bit) & 0x8000) ? HUB75_DB2_H() : HUB75_DB2_L();
+          uint32_t pa_set = 0U, pa_rst = 0U;
+          if (((data_r1 << bit) & 0x8000U) != 0U) pa_set |= HUB75_DR1_Pin; else pa_rst |= HUB75_DR1_Pin;
+          if (((data_g1 << bit) & 0x8000U) != 0U) pa_set |= HUB75_DG1_Pin; else pa_rst |= HUB75_DG1_Pin;
+          if (((data_b1 << bit) & 0x8000U) != 0U) pa_set |= HUB75_DB1_Pin; else pa_rst |= HUB75_DB1_Pin;
+          if (((data_r2 << bit) & 0x8000U) != 0U) pa_set |= HUB75_DR2_Pin; else pa_rst |= HUB75_DR2_Pin;
+          if (((data_g2 << bit) & 0x8000U) != 0U) pa_set |= HUB75_DG2_Pin; else pa_rst |= HUB75_DG2_Pin;
+          if (((data_b2 << bit) & 0x8000U) != 0U) pa_set |= HUB75_DB2_Pin; else pa_rst |= HUB75_DB2_Pin;
+          GPIOA->BSRR = pa_set | (pa_rst << 16);
 
           if(sect == (HUB75_PANEL_WIDTH/16-1) && bit == 15)
-            HUB75_LAT_H();
+            HUB75_PB_SET(HUB75_LAT_Pin);
           send_clock();
         }
-        HUB75_LAT_L();
+        HUB75_PB_RST(HUB75_LAT_Pin);
       }
     }
   }
