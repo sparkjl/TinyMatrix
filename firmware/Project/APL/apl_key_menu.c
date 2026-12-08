@@ -42,6 +42,10 @@ void apl_menu_handle(void)
         apl_menu_4_callback();
         break;
 
+      case Menu_5:
+        apl_menu_5_callback();
+        break;
+
       case Menu_1_1:
         apl_menu_1_1_callback();
         break;
@@ -117,7 +121,7 @@ void apl_menu_m_callback(void)
   {
     case KEY1_SHORT:
       if(menu_item-- == 1)
-        menu_item = 4;
+        menu_item = 5;
       apl_menu_m_display((menu_item-1)/3);
       break;
 
@@ -125,7 +129,7 @@ void apl_menu_m_callback(void)
       break;
 
     case KEY2_SHORT:
-      if(menu_item++ == 4)
+      if(menu_item++ == 5)
         menu_item = 1;
       apl_menu_m_display((menu_item-1)/3);
       break;
@@ -154,6 +158,12 @@ void apl_menu_m_callback(void)
         menu_state = Menu_4;
         menu_item = 1;
         apl_menu_4_display((menu_item-1)/3);
+      }
+      else if(menu_item == 5)
+      {
+        menu_state = Menu_5;
+        menu_item = 1;
+        apl_menu_5_display(0);
       }
       break;
 
@@ -193,7 +203,7 @@ void apl_menu_m_display(uint8_t page)
   else if(page == 1)
   {
     apl_font_display(0, 16, HUB75_PANEL_WIDTH, 16, "4.Freq  ", 16, 0);
-    apl_font_display(0, 32, HUB75_PANEL_WIDTH, 16, "        ", 16, 0);
+    apl_font_display(0, 32, HUB75_PANEL_WIDTH, 16, "5.Draw  ", 16, 0);
     apl_font_display(0, 48, HUB75_PANEL_WIDTH, 16, "        ", 16, 0);
     apl_font_reverse(0, (menu_item-3)*16, HUB75_PANEL_WIDTH, 16);
   }
@@ -664,5 +674,48 @@ void apl_menu_4_2_display(uint8_t page)
     apl_font_display(0, 48, HUB75_PANEL_WIDTH, 16, "        ", 16, 0);
     apl_font_reverse(0, menu_item*16, HUB75_PANEL_WIDTH, 16);
   }
+}
+
+void apl_menu_5_callback(void)
+{
+
+  switch(key_value)
+  {
+    case KEY1_SHORT:
+      break;
+
+    case KEY1_LONG:
+      break;
+
+    case KEY2_SHORT:
+      break;
+
+    case KEY2_LONG:
+      break;
+
+    case KEY3_SHORT:
+      apl_menu_5_display(0);
+      break;
+
+    case KEY3_LONG:
+      break;
+
+    case KEY4_SHORT:
+      menu_state = Menu_M;
+      menu_item = 5;
+      apl_menu_m_display((menu_item-1)/3);
+      break;
+
+    case KEY4_LONG:
+      break;
+
+    default:
+      break;
+  }
+}
+
+void apl_menu_5_display(uint8_t page)
+{
+  apl_led_matrix_draw_demo();
 }
 

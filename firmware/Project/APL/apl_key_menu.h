@@ -10,6 +10,7 @@ typedef enum
   Menu_2,
   Menu_3,
   Menu_4,
+  Menu_5,
 
   Menu_1_1,
   Menu_4_1,
@@ -33,6 +34,8 @@ void apl_menu_2_callback(void);
 void apl_menu_2_display(uint8_t page);
 void apl_menu_4_callback(void);
 void apl_menu_4_display(uint8_t page);
+void apl_menu_5_callback(void);
+void apl_menu_5_display(uint8_t page);
 void apl_menu_1_1_callback(void);
 void apl_menu_1_1_display(uint8_t page);
 void apl_menu_4_1_callback(void);
