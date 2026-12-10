@@ -49,6 +49,8 @@ void TaskDisplayHandle(void const * argument)
     osSemaphoreWait(pSemaphoreHandle_DisplayRefresh, osWaitForever);
     api_tim_handle();
 
+    apl_menu_frame_boundary();
+
     if(!STM_MatrixShift && led_matrix_shift_enable)
     {
       if(sys_data.font_size == 12)
@@ -101,6 +103,9 @@ void TaskDiscreteIO(void const * argument)
   for(;;)
   {
     LED1_TOGGLE();
+
+    apl_clock_tick();
+    apl_menu_periodic_1hz();
 
     osDelay(1000);
   }

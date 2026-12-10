@@ -4,6 +4,8 @@ Menu_StateTypeDef menu_state = Menu_R;
 uint8_t menu_item = 1;
 uint8_t key_value = 0;
 
+static volatile uint8_t menu_clock_dirty;
+
 void apl_menu_init(void)
 {
   apl_menu_r_display((menu_item-1)/3);
@@ -56,6 +58,14 @@ void apl_menu_handle(void)
 
       case Menu_4_2:
         apl_menu_4_2_callback();
+        break;
+
+      case Menu_5_1:
+        apl_menu_5_1_callback();
+        break;
+
+      case Menu_5_2:
+        apl_menu_5_2_callback();
         break;
 
       default:
@@ -203,7 +213,7 @@ void apl_menu_m_display(uint8_t page)
   else if(page == 1)
   {
     apl_font_display(0, 16, HUB75_PANEL_WIDTH, 16, "4.Freq  ", 16, 0);
-    apl_font_display(0, 32, HUB75_PANEL_WIDTH, 16, "5.Draw  ", 16, 0);
+    apl_font_display(0, 32, HUB75_PANEL_WIDTH, 16, "5.Demo  ", 16, 0);
     apl_font_display(0, 48, HUB75_PANEL_WIDTH, 16, "        ", 16, 0);
     apl_font_reverse(0, (menu_item-3)*16, HUB75_PANEL_WIDTH, 16);
   }
@@ -682,19 +692,36 @@ void apl_menu_5_callback(void)
   switch(key_value)
   {
     case KEY1_SHORT:
+      if(menu_item-- == 1)
+        menu_item = 2;
+      apl_menu_5_display((menu_item-1)/3);
       break;
 
     case KEY1_LONG:
       break;
 
     case KEY2_SHORT:
+      if(menu_item++ == 2)
+        menu_item = 1;
+      apl_menu_5_display((menu_item-1)/3);
       break;
 
     case KEY2_LONG:
       break;
 
     case KEY3_SHORT:
-      apl_menu_5_display(0);
+      if(menu_item == 1)
+      {
+        menu_state = Menu_5_1;
+        menu_item = 1;
+        apl_menu_5_1_display(0);
+      }
+      else if(menu_item == 2)
+      {
+        menu_state = Menu_5_2;
+        menu_item = 1;
+        apl_menu_5_2_display(0);
+      }
       break;
 
     case KEY3_LONG:
@@ -716,6 +743,94 @@ void apl_menu_5_callback(void)
 
 void apl_menu_5_display(uint8_t page)
 {
+  apl_font_display(0, 0, HUB75_PANEL_WIDTH, 16, "  Demo  ", 16, 0);
+  if(page == 0)
+  {
+    apl_font_display(0, 16, HUB75_PANEL_WIDTH, 16, "1.Draw  ", 16, 0);
+    apl_font_display(0, 32, HUB75_PANEL_WIDTH, 16, "2.Clock ", 16, 0);
+    apl_font_display(0, 48, HUB75_PANEL_WIDTH, 16, "        ", 16, 0);
+    apl_font_reverse(0, menu_item*16, HUB75_PANEL_WIDTH, 16);
+  }
+}
+
+void apl_menu_5_1_callback(void)
+{
+  switch(key_value)
+  {
+    case KEY1_SHORT:
+    case KEY1_LONG:
+    case KEY2_SHORT:
+    case KEY2_LONG:
+    case KEY3_LONG:
+    case KEY4_LONG:
+      break;
+
+    case KEY3_SHORT:
+      apl_menu_5_1_display(0);
+      break;
+
+    case KEY4_SHORT:
+      menu_state = Menu_5;
+      menu_item = 1;
+      apl_menu_5_display(0);
+      break;
+
+    default:
+      break;
+  }
+}
+
+void apl_menu_5_1_display(uint8_t page)
+{
+  (void)page;
   apl_led_matrix_draw_demo();
+}
+
+void apl_menu_5_2_callback(void)
+{
+  switch(key_value)
+  {
+    case KEY1_SHORT:
+    case KEY1_LONG:
+    case KEY2_SHORT:
+    case KEY2_LONG:
+    case KEY3_LONG:
+    case KEY4_LONG:
+      break;
+
+    case KEY3_SHORT:
+      apl_menu_5_2_display(0);
+      break;
+
+    case KEY4_SHORT:
+      menu_state = Menu_5;
+      menu_item = 2;
+      apl_menu_5_display(0);
+      break;
+
+    default:
+      break;
+  }
+}
+
+void apl_menu_5_2_display(uint8_t page)
+{
+  (void)page;
+  menu_clock_dirty = 1;     /* Request a paint; the refresh task draws it at the next frame boundary */
+}
+
+void apl_menu_periodic_1hz(void)    /* Called once per second from timer. */
+{
+  if(menu_state == Menu_5_2)
+    menu_clock_dirty = 1;
+}
+
+void apl_menu_frame_boundary(void)  /* Called by the refresh task right after a full frame scan completes. */
+{
+  if(menu_state == Menu_5_2 && menu_clock_dirty)
+  {
+    menu_clock_dirty = 0;
+    apl_clock_draw();
+  }
 }
 

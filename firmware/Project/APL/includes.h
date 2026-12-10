@@ -18,6 +18,7 @@
 #include "apl_key_menu.h"
 #include "apl_led_matrix.h"
 #include "apl_font_text.h"
+#include "apl_clock.h"
 
 /* BSP Layer -----------------------------------------------------------------*/
 #include "bsp_hub75.h"

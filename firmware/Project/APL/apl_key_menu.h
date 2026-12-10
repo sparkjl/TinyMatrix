@@ -15,6 +15,8 @@ typedef enum
   Menu_1_1,
   Menu_4_1,
   Menu_4_2,
+  Menu_5_1,
+  Menu_5_2,
 
 } Menu_StateTypeDef;
 
@@ -36,6 +38,12 @@ void apl_menu_4_callback(void);
 void apl_menu_4_display(uint8_t page);
 void apl_menu_5_callback(void);
 void apl_menu_5_display(uint8_t page);
+void apl_menu_5_1_callback(void);
+void apl_menu_5_1_display(uint8_t page);
+void apl_menu_5_2_callback(void);
+void apl_menu_5_2_display(uint8_t page);
+void apl_menu_periodic_1hz(void);
+void apl_menu_frame_boundary(void);
 void apl_menu_1_1_callback(void);
 void apl_menu_1_1_display(uint8_t page);
 void apl_menu_4_1_callback(void);
